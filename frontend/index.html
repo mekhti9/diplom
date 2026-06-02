@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aurora Hotel | Бронирование номеров</title>
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#rooms" aria-label="Aurora Hotel">
+          <span class="brand-mark">AH</span>
+          <span>
+            <strong>Aurora Hotel</strong>
+            <small>бутик-отель у набережной</small>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Основная навигация">
+          <a href="#rooms">Номера</a>
+          <a href="#booking">Бронирование</a>
+          <a href="#history">История</a>
+        </nav>
+        <button class="ghost-button" id="refreshRoomsButton" type="button">
+          <span aria-hidden="true">↻</span>
+          Обновить
+        </button>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="heroTitle">
+          <div class="hero-copy">
+            <p class="eyebrow">Единая гостиница, быстрый выбор номера</p>
+            <h1 id="heroTitle">Aurora Hotel</h1>
+            <p>
+              Подберите номер, укажите даты и оформите бронирование через текущий
+              GraphQL API проекта.
+            </p>
+          </div>
+          <form class="search-panel" id="booking" aria-label="Параметры поиска">
+            <label>
+              Заезд
+              <input id="checkInInput" name="checkIn" type="date" required />
+            </label>
+            <label>
+              Выезд
+              <input id="checkOutInput" name="checkOut" type="date" required />
+            </label>
+            <label>
+              Гости
+              <input id="guestInput" min="1" max="6" name="guests" type="number" value="2" />
+            </label>
+            <label>
+              Поиск
+              <input id="queryInput" name="query" type="search" placeholder="люкс, вид, семейный" />
+            </label>
+            <button class="primary-button" type="submit">
+              <span aria-hidden="true">⌕</span>
+              Найти номер
+            </button>
+          </form>
+        </section>
+
+        <section class="hotel-strip" aria-label="Преимущества отеля">
+          <article>
+            <strong>24/7</strong>
+            <span>стойка регистрации</span>
+          </article>
+          <article>
+            <strong>SPA</strong>
+            <span>включен для люксов</span>
+          </article>
+          <article>
+            <strong>7 мин</strong>
+            <span>до делового центра</span>
+          </article>
+          <article>
+            <strong>4.8</strong>
+            <span>оценка гостей</span>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <div class="rooms-area">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Каталог</p>
+                <h2 id="rooms">Свободные номера</h2>
+              </div>
+              <button class="secondary-button" id="seedRoomsButton" type="button">
+                Добавить демо-номера
+              </button>
+            </div>
+            <div class="status-line" id="statusLine" role="status">Загружаю номера...</div>
+            <div class="rooms-grid" id="roomsGrid" aria-live="polite"></div>
+          </div>
+
+          <aside class="booking-card" aria-labelledby="summaryTitle">
+            <p class="eyebrow">Бронь</p>
+            <h2 id="summaryTitle">Детали поездки</h2>
+            <div class="summary-box" id="summaryBox">
+              <span>Выберите номер, чтобы оформить бронирование.</span>
+            </div>
+            <form class="guest-form" id="guestForm">
+              <label>
+                Имя гостя
+                <input id="guestNameInput" name="guestName" autocomplete="name" required />
+              </label>
+              <label>
+                Email
+                <input id="guestEmailInput" name="guestEmail" autocomplete="email" type="email" required />
+              </label>
+              <label>
+                Телефон
+                <input id="guestPhoneInput" name="guestPhone" autocomplete="tel" required />
+              </label>
+              <button class="primary-button" id="reserveButton" type="submit" disabled>
+                Забронировать
+              </button>
+            </form>
+            <div class="notice" id="noticeBox" hidden></div>
+          </aside>
+        </section>
+
+        <section class="history-section" id="history" aria-labelledby="historyTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Гости</p>
+              <h2 id="historyTitle">Последние бронирования</h2>
+            </div>
+            <button class="secondary-button" id="loadHistoryButton" type="button">Показать</button>
+          </div>
+          <div class="history-list" id="historyList">
+            История появится после загрузки гостей из API.
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
