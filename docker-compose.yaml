@@ -15,9 +15,10 @@ services:
       context: .
       dockerfile: ./catalog/app.dockerfile
     depends_on:
-      - catalog_db
+      catalog_db:
+        condition: service_healthy
     environment:
-      DATABASE_URL: http://catalog_db:9200
+      DATABASE_URL: postgres://akhil:123456@catalog_db/akhil?sslmode=disable
     restart: on-failure
 
   order:

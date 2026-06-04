@@ -6,12 +6,14 @@ message Product {
     string name = 2;
     string description = 3;
     double price = 4;
+    int32 capacity = 5;
 }
 
 message PostProductRequest {
     string name = 1;
     string description = 2;
     double price = 3;
+    int32 capacity = 4;
 }
 
 message PostProductResponse {

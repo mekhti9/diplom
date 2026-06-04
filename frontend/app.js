@@ -17,27 +17,14 @@ const GRAPHQL_ENDPOINT = (() => {
   return "/graphql";
 })();
 
+// Комнаты с указанием вместимости
 const demoRooms = [
-  {
-    name: "Стандарт с видом на город",
-    description: "Кровать queen-size, рабочая зона, душ с тропической лейкой, завтрак включен.",
-    price: 7600,
-  },
-  {
-    name: "Делюкс у набережной",
-    description: "Панорамные окна, king-size кровать, лаунж-кресло, кофемашина и поздний выезд.",
-    price: 12400,
-  },
-  {
-    name: "Семейный номер",
-    description: "Две комнаты, детская зона, ванна, мини-кухня и размещение до четырех гостей.",
-    price: 15800,
-  },
-  {
-    name: "Премиум люкс Aurora",
-    description: "Отдельная гостиная, терраса, SPA-доступ, трансфер и персональный консьерж.",
-    price: 23800,
-  },
+  { name: "2-местный Стандарт", description: "Уютный номер для двоих. Кровать queen-size, рабочая зона, душ с тропической лейкой, завтрак включен.", price: 7600, capacity: 2 },
+  { name: "4-местный Семейный", description: "Две спальни, общая гостиная, детская зона, ванна, мини-кухня. Идеально для семьи.", price: 15800, capacity: 4 },
+  { name: "6-местный Люкс для компании", description: "Три изолированные спальни, большая гостиная, две ванные, панорамные окна.", price: 23800, capacity: 6 },
+  { name: "8-местный Президентский", description: "Четыре спальни, отдельная кухня, терраса, SPA-доступ, трансфер и консьерж.", price: 35800, capacity: 8 },
+  { name: "2-местный Эконом", description: "Компактный номер с необходимой мебелью. Wi-Fi, завтрак.", price: 4900, capacity: 2 },
+  { name: "4-местный Студио", description: "Студия с кухонной зоной и диваном-кроватью. Подходит для друзей.", price: 12900, capacity: 4 },
 ];
 
 const roomImages = [
@@ -138,10 +125,18 @@ function renderSummary() {
     return;
   }
 
+  // Проверка вместимости комнаты
+  if (state.guests > state.selectedRoom.capacity) {
+    elements.summaryBox.innerHTML = `<div class="notice error">⚠️ Вы выбрали ${state.guests} гостей, но номер "${state.selectedRoom.name}" рассчитан максимум на ${state.selectedRoom.capacity} человек.</div>`;
+    elements.reserveButton.disabled = true;
+    return;
+  }
+
   const total = state.selectedRoom.price * nights;
   elements.reserveButton.disabled = false;
   elements.summaryBox.innerHTML = `
     <div class="summary-row"><span>Номер</span><strong>${escapeHTML(state.selectedRoom.name)}</strong></div>
+    <div class="summary-row"><span>Вместимость</span><strong>${state.selectedRoom.capacity} человека</strong></div>
     <div class="summary-row"><span>Даты</span><strong>${escapeHTML(state.checkIn)} → ${escapeHTML(state.checkOut)}</strong></div>
     <div class="summary-row"><span>Гости</span><strong>${state.guests}</strong></div>
     <div class="summary-row"><span>Ночей</span><strong>${nights}</strong></div>
@@ -151,10 +146,12 @@ function renderSummary() {
 
 function getRoomTags(room) {
   const tags = ["завтрак", "Wi-Fi"];
+  if (room.capacity >= 4) tags.push("👪 семейный");
+  if (room.capacity >= 6) tags.push("🎉 для компании");
+  if (room.price >= 25000) tags.push("⭐ премиум");
   const description = room.description.toLowerCase();
   if (description.includes("spa")) tags.push("SPA");
   if (description.includes("терраса") || description.includes("панорам")) tags.push("вид");
-  if (description.includes("семей")) tags.push("семья");
   return tags;
 }
 
@@ -169,6 +166,7 @@ function renderRooms() {
   elements.roomsGrid.innerHTML = state.rooms
     .map((room, index) => {
       const image = roomImages[index % roomImages.length];
+      const capacityIcon = "🛏️".repeat(Math.min(room.capacity / 2, 4));
       const tags = getRoomTags(room).map((tag) => `<span class="pill">${tag}</span>`).join("");
       return `
         <article class="room-card">
@@ -178,6 +176,7 @@ function renderRooms() {
               <h3>${escapeHTML(room.name)}</h3>
               <span class="price">${formatCurrency(room.price)}</span>
             </div>
+            <div style="font-size: 0.85rem; color: #f97316; margin: 0.25rem 0;">${capacityIcon} до ${room.capacity} гостей</div>
             <p>${escapeHTML(room.description)}</p>
             <div class="room-meta">${tags}</div>
             <button class="primary-button" type="button" data-room-id="${escapeHTML(room.id)}">Выбрать</button>
@@ -200,6 +199,7 @@ async function loadRooms() {
           name
           description
           price
+          capacity
         }
       }`,
       { query: query || null },
@@ -237,19 +237,20 @@ async function seedRooms() {
         { product: room },
       );
     }
-    setNotice(`Демо-номера добавлены в каталог: ${roomsToCreate.length}.`);
+    setNotice(`✅ Добавлены номера на ${roomsToCreate.length} шт.: 2,4,6,8 местные.`);
     await loadRooms();
   } catch (error) {
     setNotice(`Не удалось добавить демо-номера: ${error.message}`, "error");
   } finally {
     elements.seedRoomsButton.disabled = false;
-    elements.seedRoomsButton.textContent = "Добавить демо-номера";
+    elements.seedRoomsButton.textContent = "➕ Добавить все типы номеров";
   }
 }
 
 async function createReservation(event) {
   event.preventDefault();
   if (!state.selectedRoom) {
+    setNotice("Сначала выберите номер", "error");
     return;
   }
 
@@ -258,7 +259,13 @@ async function createReservation(event) {
   const guestName = document.querySelector("#guestNameInput").value.trim();
   const guestEmail = document.querySelector("#guestEmailInput").value.trim();
   const guestPhone = document.querySelector("#guestPhoneInput").value.trim();
-  const guestRecord = `${guestName} | ${guestEmail} | ${guestPhone} | ${state.checkIn}-${state.checkOut} | ${state.guests} guests`;
+  
+  if (!guestName || !guestEmail || !guestPhone) {
+    setNotice("Заполните все данные гостя", "error");
+    return;
+  }
+
+  const guestRecord = `${guestName} | ${guestEmail} | ${guestPhone} | ${state.checkIn}-${state.checkOut} | ${state.guests} guests | номер: ${state.selectedRoom.name}`;
 
   elements.reserveButton.disabled = true;
   elements.reserveButton.textContent = "Бронирую...";
@@ -289,13 +296,18 @@ async function createReservation(event) {
       },
     );
 
-    setNotice(`Бронь создана: ${orderData.createOrder.id}. Сумма ${formatCurrency(orderData.createOrder.totalPrice)}.`);
+    setNotice(`🏨 Бронь создана! Номер: ${orderData.createOrder.id}. Сумма ${formatCurrency(orderData.createOrder.totalPrice)}. Ждём вас в Кампус!`);
     await loadHistory();
+    
+    // Очистка формы
+    document.querySelector("#guestNameInput").value = "";
+    document.querySelector("#guestEmailInput").value = "";
+    document.querySelector("#guestPhoneInput").value = "";
   } catch (error) {
-    setNotice(`Не удалось создать бронь: ${error.message}`, "error");
+    setNotice(`❌ Не удалось создать бронь: ${error.message}`, "error");
   } finally {
     elements.reserveButton.disabled = false;
-    elements.reserveButton.textContent = "Забронировать";
+    elements.reserveButton.textContent = "✅ Забронировать";
   }
 }
 
@@ -315,7 +327,7 @@ async function loadHistory() {
       }`,
     );
     if (!data.accounts.length) {
-      elements.historyList.textContent = "Пока нет бронирований.";
+      elements.historyList.textContent = "Пока нет бронирований. Добавьте первый номер!";
       return;
     }
     elements.historyList.innerHTML = data.accounts
@@ -323,8 +335,8 @@ async function loadHistory() {
         const total = account.orders.reduce((sum, order) => sum + order.totalPrice, 0);
         return `
           <article class="history-item">
-            <span><strong>${escapeHTML(account.name)}</strong><br>${escapeHTML(account.id)}</span>
-            <span>${account.orders.length} броней · ${formatCurrency(total)}</span>
+            <span><strong>${escapeHTML(account.name)}</strong><br><small>${escapeHTML(account.id)}</small></span>
+            <span>${account.orders.length} бронь · ${formatCurrency(total)}</span>
           </article>
         `;
       })
@@ -347,11 +359,10 @@ function setDefaultDates() {
   state.checkOut = elements.checkOutInput.value;
 }
 
+// Event Listeners
 elements.roomsGrid.addEventListener("click", (event) => {
   const button = event.target.closest("[data-room-id]");
-  if (!button) {
-    return;
-  }
+  if (!button) return;
   state.selectedRoom = state.rooms.find((room) => room.id === button.dataset.roomId);
   renderSummary();
   document.querySelector(".booking-card").scrollIntoView({ behavior: "smooth", block: "start" });

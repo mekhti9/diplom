@@ -7,7 +7,7 @@ import (
 )
 
 type Service interface {
-	PostProduct(ctx context.Context, name, description string, price float64) (*Product, error)
+	PostProduct(ctx context.Context, name, description string, price float64, capacity int) (*Product, error)
 	GetProduct(ctx context.Context, id string) (*Product, error)
 	GetProducts(ctx context.Context, skip uint64, take uint64) ([]Product, error)
 	GetProductsByIDs(ctx context.Context, ids []string) ([]Product, error)
@@ -19,6 +19,7 @@ type Product struct {
 	Name        string  `json:"name"`
 	Description string  `json:"description"`
 	Price       float64 `json:"price"`
+	Capacity    int     `json:"capacity"`
 }
 
 type catalogService struct {
@@ -29,11 +30,12 @@ func NewService(r Repository) Service {
 	return &catalogService{r}
 }
 
-func (s *catalogService) PostProduct(ctx context.Context, name, description string, price float64) (*Product, error) {
+func (s *catalogService) PostProduct(ctx context.Context, name, description string, price float64, capacity int) (*Product, error) {
 	p := &Product{
 		Name:        name,
 		Description: description,
 		Price:       price,
+		Capacity:    capacity,
 		ID:          ksuid.New().String(),
 	}
 	if err := s.repository.PutProduct(ctx, *p); err != nil {
